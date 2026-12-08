@@ -6,7 +6,20 @@ import SongDetail from './components/SongDetail/SongDetail';
 import Header from './components/Header/Header';
 import SearchResults from './components/SearchResults/SearchResults';
 import Library from './components/Library/Library';
-import './App.css';
+import { ThemeProvider, styled } from 'styled-components';
+import theme from './styles/theme';
+import GlobalStyle from './styles/GlobalStyle';
+import HeaderStyles from './components/Header/styles';
+import SongStyles from './components/Song/styles';
+import SongDetailStyles from './components/SongDetail/styles';
+import LibraryStyles from './components/Library/styles';
+import SearchBarStyles from './components/SearchBar/styles';
+import SearchResultsStyles from './components/SearchResults/styles';
+
+const AppRoot = styled.div`
+  min-height: 100vh;
+  color: ${({ theme }) => theme.colors.text};
+`;
 
 const initialSearchResults = [
   { id: 1, title: 'Me Puse Pedo', artist: 'Sabino', album: 'Me Puse Pedo', duration: '3:10', coverClass: 'art-one', coverTitle: 'PEDO', symbol: '✳' },
@@ -160,7 +173,7 @@ function MainPage() {
   const isPlaylistView = Boolean(currentPlaylist);
 
   return (
-    <div className="app">
+    <AppRoot className="app">
       <Header />
       <div className="app-layout">
         <aside className="sidebar">
@@ -267,18 +280,27 @@ function MainPage() {
           <footer className="footer"><span className="footer-mark">♫</span><strong>Mi Biblioteca Musical</strong><span>Hecho con React</span></footer>
         </main>
       </div>
-    </div>
+    </AppRoot>
   );
 }
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<MainPage />} />
-        <Route path="/song/:id" element={<SongDetail />} />
-      </Routes>
-    </BrowserRouter>
+    <ThemeProvider theme={theme}>
+      <GlobalStyle />
+      <HeaderStyles />
+      <SongStyles />
+      <SongDetailStyles />
+      <LibraryStyles />
+      <SearchBarStyles />
+      <SearchResultsStyles />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainPage />} />
+          <Route path="/song/:id" element={<SongDetail />} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

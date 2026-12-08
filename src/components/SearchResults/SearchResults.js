@@ -1,6 +1,5 @@
 import React from 'react';
 import Song from '../Song/Song';
-import './styles.css';
 
 function SearchResults({ songs, onAddSong, library, title = 'Resultados de búsqueda' }) {
   return (
