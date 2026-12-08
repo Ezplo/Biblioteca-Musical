@@ -1,6 +1,23 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import './styles.css';
+import styled from 'styled-components';
+
+const AddButton = styled.button`
+  border: 1px solid ${({ $added, theme }) => $added ? theme.colors.primary : 'rgba(30,215,96,.55)'};
+  border-radius: 20px;
+  padding: 7px 12px;
+  background: ${({ $added, theme }) => $added ? 'rgba(30,215,96,.13)' : 'transparent'};
+  color: ${({ $added, theme }) => $added ? theme.colors.primary : '#b7c5bb'};
+  font: inherit;
+  font-size: 10px;
+  cursor: ${({ $added }) => $added ? 'default' : 'pointer'};
+  transition: background .18s ease, color .18s ease;
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primaryDark};
+  }
+  &:disabled { opacity: 1; }
+`;
 
 function Song({ number, title, artist, album, duration, coverClass, coverTitle, symbol, onAdd, isAdded, showAddButton = true, detailId, image }) {
   return (
@@ -15,10 +32,10 @@ function Song({ number, title, artist, album, duration, coverClass, coverTitle, 
       <span className="song-album">{album}</span>
       <span className="song-duration">{duration}</span>
       {showAddButton ? (
-        <button className={`song-add-button ${isAdded ? 'is-added' : ''}`} onClick={onAdd} disabled={isAdded}>
+        <AddButton type="button" $added={isAdded} onClick={onAdd} disabled={isAdded} aria-label={isAdded ? `${title} ya está en tu biblioteca` : `Agregar ${title} a mi biblioteca`}>
           {isAdded ? '✓' : '+'}
           <span>{isAdded ? 'Agregada' : 'Agregar a mi biblioteca'}</span>
-        </button>
+        </AddButton>
       ) : <span className="song-play">♫</span>}
     </div>
   );

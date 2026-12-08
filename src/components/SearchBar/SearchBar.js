@@ -1,5 +1,4 @@
 import React from 'react';
-import './styles.css';
 
 function SearchBar({ value, onChange, onSearch }) {
   const handleSubmit = (event) => {

@@ -1,6 +1,5 @@
 import React from 'react';
 import Song from '../Song/Song';
-import './styles.css';
 
 function Library({ songs }) {
   return (
