@@ -23,3 +23,4 @@
 .song-play { color:#1ed760; font-size:11px; text-align:right; }
 @media(max-width:1050px) { .song-row { grid-template-columns:20px 44px minmax(130px,1fr) 48px 140px; } .song-album { display:none; } }
 @media(max-width:650px) { .song-row { grid-template-columns:16px 38px minmax(0,1fr) 40px 55px; min-height:67px; padding:8px 4px; } .song-cover,.cover-art { width:38px; height:38px; } .cover-symbol { font-size:30px; } .song-info h3 { font-size:11px; } .song-info p,.song-duration { font-size:10px; } .song-number { font-size:10px; } .song-add-button { padding:6px 7px; font-size:9px; } .song-add-button span { display:none; } }
+.cover-image { display:block; object-fit:cover; object-position:center; }
