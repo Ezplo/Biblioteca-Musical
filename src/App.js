@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import useFetch from './hooks/useFetch';
 import SearchBar from './components/SearchBar/SearchBar';
@@ -84,7 +85,7 @@ function MainPage() {
   const wrappedTaylorRequest = useFetch('https://itunes.apple.com/search?term=Taylor%20Swift&entity=song&limit=15&country=mx');
   const wrappedWeekndRequest = useFetch('https://itunes.apple.com/search?term=The%20Weeknd&entity=song&limit=15&country=mx');
   const wrappedKarolGRequest = useFetch('https://itunes.apple.com/search?term=Karol%20G&entity=song&limit=15&country=mx');
-  const [library, setLibrary] = useState([]);
+  const library = useSelector((state) => state);
   const [activeView, setActiveView] = useState('home');
   const [exploreOpen, setExploreOpen] = useState(false);
 
@@ -110,14 +111,6 @@ function MainPage() {
       setApiSongs(normalized);
     }
   }, [submittedArtist, albumsRequest.data, albumsRequest.loading, songsRequest.data, songsRequest.loading]);
-
-  const addSongToLibrary = (song) => {
-    setLibrary((currentLibrary) => {
-      const alreadyAdded = currentLibrary.some((item) => item.id === song.id);
-      if (alreadyAdded) return currentLibrary;
-      return [...currentLibrary, song];
-    });
-  };
 
   const searchMusic = () => {
     if (artistInput.trim()) {
@@ -155,6 +148,31 @@ function MainPage() {
   const playlistSabinoSongs = sabinoApiSongs.length ? sabinoApiSongs : searchResults;
   const playlistSummerSongs = summerSongs.length ? summerSongs : searchResults.filter((song) => [2, 4, 5].includes(song.id));
   const playlistWrappedSongs = wrappedSongs.length ? wrappedSongs : searchResults.filter((song) => [1, 3, 6].includes(song.id));
+
+  // Explorar muestra canciones reales obtenidas de iTunes desde que se abre la app.
+  // Si el usuario realiza una búsqueda, se priorizan esos resultados.
+  const exploreApiSongs = useMemo(
+    () => combineUniqueSongs([sabinoApiSongs, summerSongs, wrappedSongs], 30),
+    [sabinoApiSongs, summerSongs, wrappedSongs]
+  );
+  const exploreLoading = [
+    sabinoPlaylistRequest,
+    summerBadBunnyRequest,
+    summerDuaLipaRequest,
+    wrappedFeidRequest,
+    wrappedTaylorRequest,
+    wrappedWeekndRequest,
+    wrappedKarolGRequest
+  ].some((request) => request.loading);
+  const exploreHasError = [
+    sabinoPlaylistRequest,
+    summerBadBunnyRequest,
+    summerDuaLipaRequest,
+    wrappedFeidRequest,
+    wrappedTaylorRequest,
+    wrappedWeekndRequest,
+    wrappedKarolGRequest
+  ].every((request) => request.error);
 
   const getDurationLabel = (songs) => {
     const totalMs = songs.reduce((sum, song) => {
@@ -226,7 +244,7 @@ function MainPage() {
                 <div className="hero-decoration">♫</div>
               </section>
               <section className="playlist-actions"><div className="play-button">▶</div><span className="action-heart">♡</span><span className="action-more">•••</span><span className="list-view-label">BIBLIOTECA MUSICAL</span></section>
-              <SearchResults songs={currentPlaylist.songs} onAddSong={addSongToLibrary} library={library} title={currentPlaylist.title === 'Sabino' ? 'Canciones de Sabino' : `Canciones de ${currentPlaylist.title}`} />
+              <SearchResults songs={currentPlaylist.songs} title={currentPlaylist.title === 'Sabino' ? 'Canciones de Sabino' : `Canciones de ${currentPlaylist.title}`} />
             </>
           )}
 
@@ -256,14 +274,17 @@ function MainPage() {
             </section>
           )}
 
-          {activeView === 'library' && <Library songs={library} />}
+          {activeView === 'library' && <Library />}
 
           {activeView === 'explore' && (
             <section className="explore-page">
-              <div className="section-heading"><div><span className="eyebrow">DESCUBRE MÚSICA</span><h2>Explorar canciones</h2></div><span className="track-count">{String(apiSongs.length || searchResults.length).padStart(2, '0')} TRACKS</span></div>
+              <div className="section-heading"><div><span className="eyebrow">DESCUBRE MÚSICA</span><h2>Explorar canciones</h2></div><span className="track-count">{String(submittedArtist ? apiSongs.length : exploreApiSongs.length).padStart(2, '0')} TRACKS</span></div>
               <p className="explore-intro">Encuentra canciones y agrégalas a tu biblioteca personal.</p>
+              {submittedArtist && (albumsRequest.loading || songsRequest.loading) && <p className="api-status">Buscando canciones de {submittedArtist}...</p>}
               {submittedArtist && !albumsRequest.loading && !songsRequest.loading && apiSongs.length === 0 && <p className="api-status">No encontramos canciones para “{submittedArtist}”. Prueba con otro artista.</p>}
-              <SearchResults songs={apiSongs.length ? apiSongs : searchResults} onAddSong={addSongToLibrary} library={library} title={submittedArtist ? `Canciones de ${submittedArtist}` : 'Resultados disponibles'} />
+              {!submittedArtist && exploreLoading && <p className="api-status">Cargando recomendaciones musicales desde iTunes...</p>}
+              {!submittedArtist && !exploreLoading && exploreHasError && exploreApiSongs.length === 0 && <p className="api-status">No se pudieron cargar las recomendaciones. Comprueba tu conexión e inténtalo de nuevo.</p>}
+              <SearchResults songs={submittedArtist ? apiSongs : exploreApiSongs} title={submittedArtist ? `Canciones de ${submittedArtist}` : 'Recomendaciones para explorar'} />
             </section>
           )}
 
