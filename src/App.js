@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchSongs } from './redux/slices/searchSlice';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import useFetch from './hooks/useFetch';
 import SearchBar from './components/SearchBar/SearchBar';
@@ -66,17 +67,8 @@ function combineUniqueSongs(groups, limit = 30) {
 
 function MainPage() {
   const searchResults = initialSearchResults;
-  const [artistInput, setArtistInput] = useState('');
-  const [submittedArtist, setSubmittedArtist] = useState('');
-  const [apiSongs, setApiSongs] = useState([]);
-  const albumSearchUrl = submittedArtist
-    ? `https://theaudiodb.com/api/v1/json/2/searchalbum.php?s=${encodeURIComponent(submittedArtist)}`
-    : null;
-  const songSearchUrl = submittedArtist
-    ? `https://itunes.apple.com/search?term=${encodeURIComponent(submittedArtist)}&entity=song&limit=30&country=mx`
-    : null;
-  const albumsRequest = useFetch(albumSearchUrl);
-  const songsRequest = useFetch(songSearchUrl);
+  const dispatch = useDispatch();
+  const searchState = useSelector((state) => state.search);
   // Playlists iniciales alimentadas con resultados reales de iTunes.
   const sabinoPlaylistRequest = useFetch('https://itunes.apple.com/search?term=Sabino&entity=song&limit=30&country=mx');
   const summerBadBunnyRequest = useFetch('https://itunes.apple.com/search?term=Bad%20Bunny&entity=song&limit=20&country=mx');
@@ -85,7 +77,7 @@ function MainPage() {
   const wrappedTaylorRequest = useFetch('https://itunes.apple.com/search?term=Taylor%20Swift&entity=song&limit=15&country=mx');
   const wrappedWeekndRequest = useFetch('https://itunes.apple.com/search?term=The%20Weeknd&entity=song&limit=15&country=mx');
   const wrappedKarolGRequest = useFetch('https://itunes.apple.com/search?term=Karol%20G&entity=song&limit=15&country=mx');
-  const library = useSelector((state) => state);
+  const library = useSelector((state) => state.library);
   const [activeView, setActiveView] = useState('home');
   const [exploreOpen, setExploreOpen] = useState(false);
 
@@ -93,31 +85,9 @@ function MainPage() {
     console.log('La biblioteca se ha actualizado:', library);
   }, [library]);
 
-  useEffect(() => {
-    if (!submittedArtist) return;
-    if (!albumsRequest.loading && !songsRequest.loading) {
-      const albums = albumsRequest.data?.album || [];
-      const tracks = songsRequest.data?.results || [];
-      const normalized = normalizeTracks(tracks).map((song) => {
-        const matchedAlbum = albums.find((album) =>
-          (album.strAlbum || '').trim().toLowerCase() === song.album.trim().toLowerCase()
-        );
-        return {
-          ...song,
-          detailId: matchedAlbum?.idAlbum || '',
-          image: song.image || matchedAlbum?.strAlbumThumb || ''
-        };
-      });
-      setApiSongs(normalized);
-    }
-  }, [submittedArtist, albumsRequest.data, albumsRequest.loading, songsRequest.data, songsRequest.loading]);
-
   const searchMusic = () => {
-    if (artistInput.trim()) {
-      setSubmittedArtist(artistInput.trim());
-      setActiveView('explore');
-      setExploreOpen(false);
-    }
+    setActiveView('explore');
+    setExploreOpen(false);
   };
 
   const openView = (view) => {
@@ -225,14 +195,14 @@ function MainPage() {
 
         <main className="main-area" id="inicio">
           <section className="global-search-area" aria-label="Buscar música">
-            <SearchBar value={artistInput} onChange={setArtistInput} onSearch={searchMusic} />
-            {submittedArtist && (albumsRequest.loading || songsRequest.loading) && (
-              <p className="api-status">Buscando canciones y álbumes de {submittedArtist}...</p>
+            <SearchBar onSearch={searchMusic} />
+            {searchState.loading && searchState.term && (
+              <p className="api-status">Buscando canciones y álbumes de {searchState.term}...</p>
             )}
-            {submittedArtist && (albumsRequest.error || songsRequest.error) && (
+            {searchState.error && (
               <div className="api-error">
-                <p>No se pudieron cargar todos los resultados. Comprueba tu conexión e inténtalo de nuevo.</p>
-                <button type="button" onClick={() => { albumsRequest.refetch(); songsRequest.refetch(); }}>Reintentar</button>
+                <p>{searchState.error}</p>
+                <button type="button" onClick={() => dispatch(fetchSongs(searchState.term))}>Reintentar</button>
               </div>
             )}
           </section>
@@ -278,13 +248,21 @@ function MainPage() {
 
           {activeView === 'explore' && (
             <section className="explore-page">
-              <div className="section-heading"><div><span className="eyebrow">DESCUBRE MÚSICA</span><h2>Explorar canciones</h2></div><span className="track-count">{String(submittedArtist ? apiSongs.length : exploreApiSongs.length).padStart(2, '0')} TRACKS</span></div>
+              <div className="section-heading"><div><span className="eyebrow">DESCUBRE MÚSICA</span><h2>Explorar canciones</h2></div><span className="track-count">{String(searchState.term ? searchState.results.length : exploreApiSongs.length).padStart(2, '0')} TRACKS</span></div>
               <p className="explore-intro">Encuentra canciones y agrégalas a tu biblioteca personal.</p>
-              {submittedArtist && (albumsRequest.loading || songsRequest.loading) && <p className="api-status">Buscando canciones de {submittedArtist}...</p>}
-              {submittedArtist && !albumsRequest.loading && !songsRequest.loading && apiSongs.length === 0 && <p className="api-status">No encontramos canciones para “{submittedArtist}”. Prueba con otro artista.</p>}
-              {!submittedArtist && exploreLoading && <p className="api-status">Cargando recomendaciones musicales desde iTunes...</p>}
-              {!submittedArtist && !exploreLoading && exploreHasError && exploreApiSongs.length === 0 && <p className="api-status">No se pudieron cargar las recomendaciones. Comprueba tu conexión e inténtalo de nuevo.</p>}
-              <SearchResults songs={submittedArtist ? apiSongs : exploreApiSongs} title={submittedArtist ? `Canciones de ${submittedArtist}` : 'Recomendaciones para explorar'} />
+              {searchState.term ? (
+                <>
+                  {searchState.loading && <p className="api-status">Buscando canciones de {searchState.term}...</p>}
+                  {!searchState.loading && !searchState.error && searchState.results.length === 0 && <p className="api-status">No encontramos resultados. Prueba con otro artista o canción.</p>}
+                  <SearchResults title={`Resultados para ${searchState.term}`} />
+                </>
+              ) : (
+                <>
+                  {exploreLoading && <p className="api-status">Cargando recomendaciones musicales desde iTunes...</p>}
+                  {!exploreLoading && exploreHasError && exploreApiSongs.length === 0 && <p className="api-status">No se pudieron cargar las recomendaciones. Comprueba tu conexión e inténtalo de nuevo.</p>}
+                  <SearchResults songs={exploreApiSongs} title="Recomendaciones para explorar" />
+                </>
+              )}
             </section>
           )}
 
