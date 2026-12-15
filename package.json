@@ -19,7 +19,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "jest --runInBand",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "test:coverage": "jest --coverage --runInBand"
   },
   "browserslist": {
     "production": [
@@ -35,5 +36,30 @@
   },
   "devDependencies": {
     "jest": "^27.5.1"
+  },
+  "jest": {
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/setupTests.js"
+    ],
+    "testEnvironment": "jsdom",
+    "collectCoverageFrom": [
+      "src/components/Header/**/*.js",
+      "src/components/SearchBar/**/*.js",
+      "src/components/SearchResults/**/*.js",
+      "src/components/Library/**/*.js",
+      "src/components/Song/**/*.js",
+      "!**/styles.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 80,
+        "functions": 80
+      }
+    }
+  },
+  "babel": {
+    "presets": [
+      "react-app"
+    ]
   }
 }
