@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import axios from 'axios';
 
 function useFetch(url) {
   const [data, setData] = useState(null);
@@ -20,14 +21,12 @@ function useFetch(url) {
     setLoading(true);
     setError('');
 
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('No fue posible obtener la información.');
-        return response.json();
-      })
-      .then((result) => setData(result))
+    axios.get(url, { signal: controller.signal })
+      .then((response) => setData(response.data))
       .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message || 'Ocurrió un error al consultar la API.');
+        if (!axios.isCancel(err) && err.code !== 'ERR_CANCELED' && err.name !== 'AbortError') {
+          setError(err.response?.data?.message || err.message || 'Ocurrió un error al consultar la API.');
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

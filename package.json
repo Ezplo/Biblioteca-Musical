@@ -13,7 +13,8 @@
     "react-router-dom": "^6.30.1",
     "react-scripts": "5.0.1",
     "styled-components": "^6.1.19",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "axios": "^1.7.9"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -48,7 +49,8 @@
       "src/components/SearchResults/**/*.js",
       "src/components/Library/**/*.js",
       "src/components/Song/**/*.js",
-      "!**/styles.js"
+      "!**/styles.js",
+      "src/hooks/**/*.js"
     ],
     "coverageThreshold": {
       "global": {
@@ -61,5 +63,6 @@
     "presets": [
       "react-app"
     ]
-  }
+  },
+  "homepage": "https://ezplo.github.io/Biblioteca-Musical"
 }
