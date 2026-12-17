@@ -1,7 +1,10 @@
 import React from 'react';
+import axios from 'axios';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import SearchBar from '../src/components/SearchBar/SearchBar';
 import { renderWithProviders } from './test-utils';
+
+jest.mock('axios');
 
 const songsResponse = {
   resultCount: 1,
@@ -17,9 +20,10 @@ const songsResponse = {
 };
 
 beforeEach(() => {
-  global.fetch = jest.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => songsResponse })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ album: [] }) });
+  axios.get.mockReset();
+  axios.get
+    .mockResolvedValueOnce({ data: songsResponse })
+    .mockResolvedValueOnce({ data: { album: [] } });
 });
 
 afterEach(() => jest.clearAllMocks());
@@ -48,7 +52,7 @@ describe('SearchBar', () => {
     expect(onSearch).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(store.getState().search.results).toHaveLength(1));
     expect(store.getState().search.term).toBe('Sabino');
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(axios.get).toHaveBeenCalledTimes(2);
   });
 
   test('ejecuta la búsqueda al presionar Enter', async () => {

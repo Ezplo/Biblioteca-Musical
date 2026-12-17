@@ -1,4 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import axios from 'axios';
 
 const normalizeTracks = (tracks = [], albums = []) => {
   const seen = new Set();
@@ -43,25 +44,18 @@ export const fetchSongs = createAsyncThunk(
 
     try {
       // iTunes proporciona las canciones, sus portadas, duración e IDs de álbum.
-      const songsResponse = await fetch(songsUrl, { signal });
-      if (!songsResponse.ok) {
-        throw new Error('No fue posible consultar iTunes. Inténtalo nuevamente.');
-      }
-      const songsData = await songsResponse.json();
+      // iTunes proporciona las canciones, sus portadas, duración e IDs de álbum.
+      const songsResponse = await axios.get(songsUrl, { signal });
+      const songsData = songsResponse.data;
 
-      // TheAudioDB complementa los álbumes cuando está disponible. Algunos
-      // navegadores/redes bloquean esta API por CORS; eso no debe cancelar
-      // la búsqueda principal de canciones.
+      // TheAudioDB complementa los álbumes cuando está disponible. Si falla,
+      // la búsqueda principal de iTunes continúa funcionando.
       let albums = [];
       try {
-        const albumResponse = await fetch(albumUrl, { signal });
-        if (albumResponse.ok) {
-          const albumData = await albumResponse.json();
-          albums = albumData?.album || [];
-        }
+        const albumResponse = await axios.get(albumUrl, { signal });
+        albums = albumResponse.data?.album || [];
       } catch (albumError) {
-        if (albumError.name === 'AbortError') throw albumError;
-        // La búsqueda de iTunes continúa aunque TheAudioDB no responda.
+        if (albumError.code === 'ERR_CANCELED' || albumError.name === 'AbortError') throw albumError;
       }
 
       const songs = normalizeTracks(songsData?.results || [], albums);
@@ -71,7 +65,7 @@ export const fetchSongs = createAsyncThunk(
 
       return { results: songs, term, albumSourceAvailable: albums.length > 0 };
     } catch (error) {
-      if (error.name === 'AbortError') throw error;
+      if (error.name === 'AbortError' || error.code === 'ERR_CANCELED') throw error;
       return rejectWithValue(error.message || 'No pudimos conectar con el servicio de música. Inténtalo nuevamente.');
     }
   }

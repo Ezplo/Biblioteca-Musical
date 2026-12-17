@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchSongs } from './redux/slices/searchSlice';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import useFetch from './hooks/useFetch';
 import SearchBar from './components/SearchBar/SearchBar';
 import SongDetail from './components/SongDetail/SongDetail';
@@ -79,20 +79,31 @@ function MainPage() {
   const wrappedKarolGRequest = useFetch('https://itunes.apple.com/search?term=Karol%20G&entity=song&limit=15&country=mx');
   const library = useSelector((state) => state.library);
   const [activeView, setActiveView] = useState('home');
-  const [exploreOpen, setExploreOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-    console.log('La biblioteca se ha actualizado:', library);
-  }, [library]);
+    const path = location.pathname;
+    if (path === '/explore') setActiveView('explore');
+    else if (path === '/library') setActiveView('library');
+    else if (path === '/playlist/sabino') setActiveView('sabino');
+    else if (path === '/playlist/summer') setActiveView('summer');
+    else if (path === '/playlist/wrapped') setActiveView('wrapped');
+    else setActiveView('home');
+  }, [location.pathname]);
+  const [exploreOpen, setExploreOpen] = useState(false);
 
   const searchMusic = () => {
     setActiveView('explore');
     setExploreOpen(false);
+    navigate('/explore');
   };
 
   const openView = (view) => {
     setActiveView(view);
     if (view !== 'explore') setExploreOpen(false);
+    const paths = { home: '/', explore: '/explore', library: '/library', sabino: '/playlist/sabino', summer: '/playlist/summer', wrapped: '/playlist/wrapped' };
+    navigate(paths[view] || '/');
   };
 
   const sabinoApiSongs = useMemo(
@@ -168,7 +179,7 @@ function MainPage() {
           <div className="side-panel">
             <nav className="main-nav">
               <button className={`nav-link ${activeView === 'home' ? 'active' : ''}`} onClick={() => openView('home')}><span className="nav-icon">⌂</span>Inicio</button>
-              <button className={`nav-link ${activeView === 'explore' ? 'active' : ''}`} onClick={() => { setExploreOpen((open) => !open); setActiveView('explore'); }} aria-expanded={exploreOpen}><span className="nav-icon">⌕</span>Explorar<span className={`dropdown-arrow ${exploreOpen ? 'open' : ''}`}>⌄</span></button>
+              <button className={`nav-link ${activeView === 'explore' ? 'active' : ''}`} onClick={() => { setExploreOpen((open) => !open); setActiveView('explore'); navigate('/explore'); }} aria-expanded={exploreOpen}><span className="nav-icon">⌕</span>Explorar<span className={`dropdown-arrow ${exploreOpen ? 'open' : ''}`}>⌄</span></button>
               {exploreOpen && (
                 <div className="explore-dropdown">
                   <span className="dropdown-heading">CANCIONES PARA EXPLORAR</span>
@@ -293,12 +304,16 @@ function App() {
       <LibraryStyles />
       <SearchBarStyles />
       <SearchResultsStyles />
-      <BrowserRouter>
+      <HashRouter>
         <Routes>
           <Route path="/" element={<MainPage />} />
+          <Route path="/explore" element={<MainPage />} />
+          <Route path="/library" element={<MainPage />} />
+          <Route path="/playlist/:playlistId" element={<MainPage />} />
           <Route path="/song/:id" element={<SongDetail />} />
+          <Route path="*" element={<MainPage />} />
         </Routes>
-      </BrowserRouter>
+      </HashRouter>
     </ThemeProvider>
   );
 }

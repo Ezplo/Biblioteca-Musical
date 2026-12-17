@@ -1,4 +1,5 @@
 import React from 'react';
+import axios from 'axios';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
@@ -9,6 +10,8 @@ jest.mock('../src/hooks/useFetch', () => ({
   __esModule: true,
   default: () => ({ data: { results: [] }, loading: false, error: null })
 }));
+
+jest.mock('axios');
 
 const songResult = {
   resultCount: 1,
@@ -24,9 +27,11 @@ const songResult = {
 };
 
 beforeEach(() => {
-  global.fetch = jest.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => songResult })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ album: [] }) });
+  window.location.hash = '';
+  axios.get.mockReset();
+  axios.get
+    .mockResolvedValueOnce({ data: songResult })
+    .mockResolvedValueOnce({ data: { album: [] } });
 });
 
 afterEach(() => jest.clearAllMocks());
@@ -70,5 +75,14 @@ describe('App - integración', () => {
 
     fireEvent.click(exploreButton);
     expect(screen.getByRole('heading', { name: 'Explorar canciones' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/explore');
   });
+});
+
+test('la navegación abre Mi biblioteca mediante una ruta propia', () => {
+  const store = makeTestStore();
+  render(<Provider store={store}><App /></Provider>);
+  fireEvent.click(screen.getAllByRole('button', { name: /mi biblioteca/i })[0]);
+  expect(screen.getByRole('heading', { name: 'Mi biblioteca' })).toBeInTheDocument();
+  expect(window.location.hash).toBe('#/library');
 });
